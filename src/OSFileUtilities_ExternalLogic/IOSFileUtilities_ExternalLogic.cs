@@ -1,0 +1,127 @@
+using OutSystems.ExternalLibraries.SDK;
+using OutSystems.OSFileUtilities_ExternalLogic.Conversion;
+using OutSystems.OSFileUtilities_ExternalLogic.Hashing;
+
+namespace OutSystems.OSFileUtilities_ExternalLogic {
+
+    /// <summary>
+    /// The IOSFileUtilities_ExternalLogic interface defines the methods (exposed as server actions)
+    /// that hash, compare and convert values of the ODC File data type.
+    /// </summary>
+    /// <remarks>
+    /// The <c>Name</c> below is what ODC Portal and ODC Studio display for this external library.
+    /// Spaces in an external library name are not documented as supported by the SDK reference, so
+    /// this value must be validated by uploading the package to a tenant. If the External Library
+    /// Worker rejects it, fall back to "OutSystems_File_Type_Utilities" and, once apps consume the
+    /// library, use <c>OriginalName</c> to rename without breaking references.
+    /// </remarks>
+    [OSInterface(
+        Name = "OutSystems File Type Utilities",
+        Description = "Hash, compare and convert File values in OutSystems Developer Cloud (ODC) apps.")]
+    public interface IOSFileUtilities_ExternalLogic {
+
+        /// <summary>
+        /// Computes the cryptographic hash of a File's content, streaming it so memory use stays
+        /// constant regardless of the file size.
+        /// </summary>
+        [OSAction(
+            Description = "Computes the hash (checksum) of a File's content.",
+            ReturnName = "Hash",
+            ReturnType = OSDataType.Text,
+            ReturnDescription = "Hash of the file content, as an uppercase hexadecimal string.")]
+        public string ComputeFileHash(
+            [OSParameter(DataType = OSDataType.File, Description = "File to hash.")]
+            IOSFile file,
+            [OSParameter(DataType = OSDataType.Text, Description = "Hash algorithm: MD5, SHA1, SHA256, SHA384 or SHA512. Empty means SHA256.")]
+            string algorithm = HashAlgorithms.Default);
+
+        /// <summary>
+        /// Compares the content of two Files. Sizes are compared first, and the content is only
+        /// hashed when the sizes match.
+        /// </summary>
+        [OSAction(
+            Description = "Compares the content of two Files.",
+            ReturnName = "AreEqual",
+            ReturnType = OSDataType.Boolean,
+            ReturnDescription = "True when both files hold exactly the same content.")]
+        public bool Compare(
+            [OSParameter(DataType = OSDataType.File, Description = "First file to compare.")]
+            IOSFile firstFile,
+            [OSParameter(DataType = OSDataType.File, Description = "Second file to compare.")]
+            IOSFile secondFile);
+
+        /// <summary>
+        /// Stores a Binary Data value as a File.
+        /// </summary>
+        [OSAction(
+            Description = "Converts a Binary Data value into a File.",
+            ReturnName = "File",
+            ReturnType = OSDataType.File,
+            ReturnDescription = "File holding the supplied content.")]
+        public IOSFile BinaryDataToFile(
+            [OSParameter(DataType = OSDataType.BinaryData, Description = "Content to store.")]
+            byte[] binaryData,
+            [OSParameter(DataType = OSDataType.Text, Description = "Name of the resulting file, including its extension.")]
+            string fileName,
+            [OSParameter(DataType = OSDataType.Text, Description = "MIME type of the content. Empty means it is inferred from the file extension.")]
+            string contentType = "");
+
+        /// <summary>
+        /// Reads a File and returns its content as a base64 string.
+        /// </summary>
+        [OSAction(
+            Description = "Converts a File into a base64 encoded text value.",
+            ReturnName = "Base64",
+            ReturnType = OSDataType.Text,
+            ReturnDescription = "Base64 representation of the file content.")]
+        public string FileToBase64(
+            [OSParameter(DataType = OSDataType.File, Description = "File to encode.")]
+            IOSFile file);
+
+        /// <summary>
+        /// Decodes a base64 string and stores the result as a File.
+        /// </summary>
+        [OSAction(
+            Description = "Converts a base64 encoded text value into a File.",
+            ReturnName = "File",
+            ReturnType = OSDataType.File,
+            ReturnDescription = "File holding the decoded content.")]
+        public IOSFile Base64ToFile(
+            [OSParameter(DataType = OSDataType.Text, Description = "Base64 content. An optional data URI prefix is ignored.")]
+            string base64,
+            [OSParameter(DataType = OSDataType.Text, Description = "Name of the resulting file, including its extension.")]
+            string fileName,
+            [OSParameter(DataType = OSDataType.Text, Description = "MIME type of the content. Empty means it is inferred from the file extension.")]
+            string contentType = "");
+
+        /// <summary>
+        /// Encodes a text value and stores the result as a File.
+        /// </summary>
+        [OSAction(
+            Description = "Converts a text value into a File.",
+            ReturnName = "File",
+            ReturnType = OSDataType.File,
+            ReturnDescription = "File holding the encoded text.")]
+        public IOSFile TextToFile(
+            [OSParameter(DataType = OSDataType.Text, Description = "Text to store.")]
+            string text,
+            [OSParameter(DataType = OSDataType.Text, Description = "Name of the resulting file, including its extension.")]
+            string fileName,
+            [OSParameter(DataType = OSDataType.Text, Description = "MIME type of the content. Empty means it is inferred from the file extension.")]
+            string contentType = "",
+            [OSParameter(DataType = OSDataType.Text, Description = "Text encoding: UTF-8, UTF-8-BOM, UTF-16, UTF-32, ASCII or ISO-8859-1. Empty means UTF-8.")]
+            string encoding = TextEncodings.Default);
+
+        /// <summary>
+        /// Returns the size of a File, in bytes.
+        /// </summary>
+        [OSAction(
+            Description = "Returns the size of a File, in bytes.",
+            ReturnName = "SizeInBytes",
+            ReturnType = OSDataType.LongInteger,
+            ReturnDescription = "Size of the file content, in bytes.")]
+        public long FileSize(
+            [OSParameter(DataType = OSDataType.File, Description = "File to measure.")]
+            IOSFile file);
+    }
+}

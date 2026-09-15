@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore src/OSFileUtilities_ExternalLogic.sln
+
+      - name: Build
+        run: dotnet build src/OSFileUtilities_ExternalLogic.sln -c Release --no-restore
+
+      - name: Unit tests
+        run: dotnet test src/OSFileUtilities_ExternalLogic.UnitTests -c Release --no-build
+
+      - name: Integration tests
+        run: dotnet test src/OSFileUtilities_ExternalLogic.IntegrationTests -c Release --no-build
+
+      # The E2E tests need a live ODC tenant, so they are not part of pull request validation.
+      # They skip themselves when no tenant is configured.
+
+      - name: Package
+        run: dotnet publish src/OSFileUtilities_ExternalLogic/OSFileUtilities_ExternalLogic.csproj -c Release -r linux-x64 --self-contained false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OSFileUtilities_ExternalLogic
+          path: src/OSFileUtilities_ExternalLogic/bin/Release/net10.0/linux-x64/publish/
