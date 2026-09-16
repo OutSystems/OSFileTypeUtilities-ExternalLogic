@@ -24,15 +24,20 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         /// Computes the cryptographic hash of a File's content, streaming it so memory use stays
         /// constant regardless of the file size.
         /// </summary>
+        /// <remarks>
+        /// The counterpart of <c>Security.ComputeBinaryHash</c> for the File data type, and it matches
+        /// that action's shape: raw hash bytes, defaulting to SHA512. Use <c>BinaryData.BinaryDataToHex</c>
+        /// for a checksum string, or <c>BinaryData.BinaryToBase64</c> for a base64 digest.
+        /// </remarks>
         [OSAction(
             Description = "Computes the hash (checksum) of a File's content.",
             ReturnName = "Hash",
-            ReturnType = OSDataType.Text,
-            ReturnDescription = "Hash of the file content, as an uppercase hexadecimal string.")]
-        public string ComputeFileHash(
+            ReturnType = OSDataType.BinaryData,
+            ReturnDescription = "Hash of the file content. Convert it with BinaryDataToHex or BinaryToBase64 to display or compare it as text.")]
+        public byte[] ComputeFileHash(
             [OSParameter(DataType = OSDataType.File, Description = "File to hash.")]
             IOSFile file,
-            [OSParameter(DataType = OSDataType.Text, Description = "Hash algorithm: MD5, SHA1, SHA256, SHA384 or SHA512. Empty means SHA256.")]
+            [OSParameter(DataType = OSDataType.Text, Description = "Hash algorithm: MD5, SHA1, SHA256, SHA384 or SHA512. Empty means SHA512.")]
             string algorithm = HashAlgorithms.Default);
 
         /// <summary>
@@ -41,14 +46,14 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         /// </summary>
         [OSAction(
             Description = "Compares the content of two Files.",
-            ReturnName = "AreEqual",
+            ReturnName = "Equal",
             ReturnType = OSDataType.Boolean,
             ReturnDescription = "True when both files hold exactly the same content.")]
         public bool Compare(
             [OSParameter(DataType = OSDataType.File, Description = "First file to compare.")]
-            IOSFile firstFile,
+            IOSFile file1,
             [OSParameter(DataType = OSDataType.File, Description = "Second file to compare.")]
-            IOSFile secondFile);
+            IOSFile file2);
 
         /// <summary>
         /// Stores a Binary Data value as a File.
@@ -109,15 +114,20 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
             string fileName,
             [OSParameter(DataType = OSDataType.Text, Description = "MIME type of the content. Empty means it is inferred from the file extension.")]
             string contentType = "",
-            [OSParameter(DataType = OSDataType.Text, Description = "Text encoding: UTF-8, UTF-8-BOM, UTF-16, UTF-32, ASCII or ISO-8859-1. Empty means UTF-8.")]
+            [OSParameter(DataType = OSDataType.Text, Description = "Text encoding. Accepts the names used by TextToBinaryData (unicode, utf-8, utf-16, ascii) plus UTF-8-BOM, UTF-16BE, UTF-32 and ISO-8859-1. Empty means UTF-8.")]
             string encoding = TextEncodings.Default);
 
         /// <summary>
         /// Returns the size of a File, in bytes.
         /// </summary>
+        /// <remarks>
+        /// <c>BinaryData.BinaryDataSize</c> returns an Integer, which stops at 2 GB. A File exists
+        /// precisely to carry content larger than that, so this action returns a Long Integer instead.
+        /// It is the one deliberate divergence from the Binary Data counterpart.
+        /// </remarks>
         [OSAction(
             Description = "Returns the size of a File, in bytes.",
-            ReturnName = "SizeInBytes",
+            ReturnName = "Size",
             ReturnType = OSDataType.LongInteger,
             ReturnDescription = "Size of the file content, in bytes.")]
         public long FileSize(

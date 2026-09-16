@@ -42,7 +42,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         private IFileStorage Storage => storage.Value;
 
         /// <inheritdoc />
-        public string ComputeFileHash(IOSFile file, string algorithm = HashAlgorithms.Default) {
+        public byte[] ComputeFileHash(IOSFile file, string algorithm = HashAlgorithms.Default) {
             ArgumentNullException.ThrowIfNull(file);
             var algorithmName = HashAlgorithms.Resolve(algorithm);
 
@@ -50,22 +50,23 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         }
 
         /// <inheritdoc />
-        public bool Compare(IOSFile firstFile, IOSFile secondFile) {
-            ArgumentNullException.ThrowIfNull(firstFile);
-            ArgumentNullException.ThrowIfNull(secondFile);
+        public bool Compare(IOSFile file1, IOSFile file2) {
+            ArgumentNullException.ThrowIfNull(file1);
+            ArgumentNullException.ThrowIfNull(file2);
 
-            if (ReferToSameContent(firstFile, secondFile)) {
+            if (ReferToSameContent(file1, file2)) {
                 return true;
             }
 
-            if (firstFile.Size != secondFile.Size) {
+            if (file1.Size != file2.Size) {
                 return false;
             }
 
             return ExecutionLimits.Run(async cancellationToken => {
-                var firstHash = await HashAsync(firstFile, HashAlgorithmName.SHA256, cancellationToken).ConfigureAwait(false);
-                var secondHash = await HashAsync(secondFile, HashAlgorithmName.SHA256, cancellationToken).ConfigureAwait(false);
-                return string.Equals(firstHash, secondHash, StringComparison.Ordinal);
+                // Fixed algorithm: comparison is not the caller's choice, and both sides must agree.
+                var hash1 = await HashAsync(file1, HashAlgorithmName.SHA256, cancellationToken).ConfigureAwait(false);
+                var hash2 = await HashAsync(file2, HashAlgorithmName.SHA256, cancellationToken).ConfigureAwait(false);
+                return hash1.AsSpan().SequenceEqual(hash2);
             });
         }
 
@@ -126,9 +127,9 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
                 Storage.CreateFileAsync(name, type, content, cancellationToken: cancellationToken));
         }
 
-        private async Task<string> HashAsync(IOSFile file, HashAlgorithmName algorithm, CancellationToken cancellationToken) {
+        private async Task<byte[]> HashAsync(IOSFile file, HashAlgorithmName algorithm, CancellationToken cancellationToken) {
             await using var content = await Storage.ReadFileAsStreamAsync(file, cancellationToken).ConfigureAwait(false);
-            return await StreamHasher.ComputeHexHashAsync(content, algorithm, cancellationToken).ConfigureAwait(false);
+            return await StreamHasher.ComputeHashAsync(content, algorithm, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>

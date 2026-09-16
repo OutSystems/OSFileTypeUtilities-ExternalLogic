@@ -110,9 +110,10 @@ public class LargeFileIntegrationTests : IDisposable {
         }
     }
 
-    private string HashOnDiskContent(IOSFile file) {
+    /// <summary>Hashes the stored content with the same algorithm the action defaults to.</summary>
+    private byte[] HashOnDiskContent(IOSFile file) {
         using var content = storage.ReadFileAsStreamAsync(file, TestContext.Current.CancellationToken)
             .GetAwaiter().GetResult();
-        return Convert.ToHexString(SHA256.HashData(content));
+        return SHA512.HashData(content);
     }
 }

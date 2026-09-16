@@ -121,7 +121,7 @@ fit in a response payload anyway — which is exactly why it is size capped twic
 reference metadata, once from the content actually read).
 
 **Evidence:**
-- `src/OSFileUtilities_ExternalLogic/Hashing/StreamHasher.cs` (in `ComputeHexHashAsync`) - `IncrementalHash` plus `ArrayPool<byte>` with an 81920 byte buffer
+- `src/OSFileUtilities_ExternalLogic/Hashing/StreamHasher.cs` (in `ComputeHashAsync`) - `IncrementalHash` plus `ArrayPool<byte>` with an 81920 byte buffer
 - `src/OSFileUtilities_ExternalLogic/OSFileUtilities_ExternalLogic.cs` (in `HashAsync`) - the only read path for hashing is `ReadFileAsStreamAsync`
 - `src/OSFileUtilities_ExternalLogic.IntegrationTests/LargeFileIntegrationTests.cs` (in `ComputeFileHash_SixtyFourMegabyteFile_AllocatesFarLessThanTheFileSize`) - asserts allocations stay under 8 MB for 64 MB of content
 
@@ -135,7 +135,7 @@ isolation and means an SDK change has one blast radius instead of four.
 
 **Evidence:**
 - `src/OSFileUtilities_ExternalLogic/` - `using OutSystems.ExternalLibraries.SDK` appears only in `IOSFileUtilities_ExternalLogic.cs` and `OSFileUtilities_ExternalLogic.cs`
-- `src/OSFileUtilities_ExternalLogic/Hashing/StreamHasher.cs` (in `ComputeHexHashAsync`) - takes a `Stream`, not an `IOSFile`
+- `src/OSFileUtilities_ExternalLogic/Hashing/StreamHasher.cs` (in `ComputeHashAsync`) - takes a `Stream`, not an `IOSFile`
 - `src/OSFileUtilities_ExternalLogic/Conversion/TextEncodings.cs` (in `TextEncodingSpec`) - encoding decisions expressed entirely in BCL types
 - `src/OSFileUtilities_ExternalLogic/Utils/FileNames.cs` (in `EnsureValid`) - an explicit invalid-character set rather than `Path.GetInvalidFileNameChars()`, so Windows development and the Linux ODC runtime behave identically
 

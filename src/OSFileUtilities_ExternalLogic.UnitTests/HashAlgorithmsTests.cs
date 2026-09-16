@@ -25,12 +25,25 @@ public class HashAlgorithmsTests {
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Resolve_MissingAlgorithm_DefaultsToSha256(string? algorithm) {
+    public void Resolve_MissingAlgorithm_DefaultsToSha512(string? algorithm) {
         // Arrange + Act
         var result = HashAlgorithms.Resolve(algorithm);
 
         // Assert
-        Assert.Equal(HashAlgorithmName.SHA256, result);
+        Assert.Equal(HashAlgorithmName.SHA512, result);
+    }
+
+    /// <summary>
+    /// The declared default is what ODC Studio shows as the parameter's default value, so it has to
+    /// agree with what <see cref="HashAlgorithms.Resolve"/> actually picks for an empty input.
+    /// </summary>
+    [Fact]
+    public void Resolve_DeclaredDefault_MatchesTheAlgorithmChosenForAnEmptyInput() {
+        // Arrange + Act
+        var declared = HashAlgorithms.Resolve(HashAlgorithms.Default);
+
+        // Assert
+        Assert.Equal(HashAlgorithms.Resolve(null), declared);
     }
 
     [Fact]

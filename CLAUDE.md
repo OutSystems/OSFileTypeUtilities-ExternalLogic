@@ -48,13 +48,18 @@ E2E tests need a live tenant and skip otherwise — see [CONTRIBUTING.md](./CONT
   `OSFileUtilities_ExternalLogic.csproj`, which names `Test.Helpers`, `UnitTests` and
   `IntegrationTests` explicitly. Do not widen visibility instead.
 - **Renaming the interface, an action or a parameter is a breaking change** for consuming ODC apps,
-  which resolve references by name. Use the SDK's `OriginalName` properties.
+  which resolve references by name. Use the SDK's `OriginalName` properties. Note that a parameter's
+  ODC name comes from the C# parameter name — `OSParameterAttribute` exposes only `DataType`,
+  `Description` and `OriginalName`.
+- **Each action mirrors a Binary Data or Security library precedent** and must keep matching it:
+  output names, default algorithm and encoding vocabulary are not free choices. See the alignment
+  table in [README.md](./README.md). The two deliberate divergences (`FileSize` returning Long
+  Integer, `TextToFile` defaulting to UTF-8) are documented in `<remarks>` on the interface — do not
+  "fix" them.
 
 ## Unverified
 
 - The ODC Portal display name `"OutSystems File Type Utilities"` is set via
   `[OSInterface(Name = ...)]`. Whether the SDK permits spaces in that name is undocumented and has
   not been verified against a real tenant. Documented fallback: `OutSystems_File_Type_Utilities`.
-- The build and all tests pass, but they were verified on `net9.0` because no .NET 10 SDK was
-  installed on the machine used to scaffold the repository. A genuine `net10.0` build is still
-  unverified locally; CI uses .NET 10.
+- Nothing else. The `net10.0` build and all tests are verified locally on SDK 10.0.401.

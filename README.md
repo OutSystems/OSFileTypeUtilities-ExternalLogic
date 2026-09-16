@@ -20,16 +20,44 @@ data types apps already use.
 
 | Action | Inputs | Output | Notes |
 |---|---|---|---|
-| `ComputeFileHash` | File, Algorithm | Text | Uppercase hex. MD5, SHA1, SHA256 (default), SHA384, SHA512. Streams the content, so memory use is constant. |
-| `Compare` | FirstFile, SecondFile | Boolean | Short-circuits on the same key and version, then on differing sizes, and only then hashes both. |
-| `BinaryDataToFile` | BinaryData, FileName, ContentType | File | Limited by the ODC request payload ceiling. |
-| `FileToBase64` | File | Text | Rejects files above ~4.1 MB, because base64 inflates content by 4/3. |
-| `Base64ToFile` | Base64, FileName, ContentType | File | A `data:...;base64,` prefix is accepted and ignored. |
-| `TextToFile` | Text, FileName, ContentType, Encoding | File | UTF-8 (default), UTF-8-BOM, UTF-16, UTF-16BE, UTF-32, ASCII, ISO-8859-1. |
-| `FileSize` | File | Long Integer | Reads the size carried by the File reference; performs no I/O. |
+| `ComputeFileHash` | File, Algorithm | `Hash`: Binary Data | MD5, SHA1, SHA256, SHA384, SHA512 (default). Streams the content, so memory use is constant. |
+| `Compare` | File1, File2 | `Equal`: Boolean | Short-circuits on the same key and version, then on differing sizes, and only then hashes both. |
+| `BinaryDataToFile` | BinaryData, FileName, ContentType | `File` | Limited by the ODC request payload ceiling. |
+| `FileToBase64` | File | `Base64`: Text | Rejects files above ~4.1 MB, because base64 inflates content by 4/3. |
+| `Base64ToFile` | Base64, FileName, ContentType | `File` | A `data:...;base64,` prefix is accepted and ignored. |
+| `TextToFile` | Text, FileName, ContentType, Encoding | `File` | `unicode`, `utf-8` (default), `utf-16`, `ascii` as in `TextToBinaryData`, plus UTF-8-BOM, UTF-16BE, UTF-32 and ISO-8859-1. |
+| `FileSize` | File | `Size`: Long Integer | Reads the size carried by the File reference; performs no I/O. |
 
 When `ContentType` is empty it is inferred from the file extension, falling back to
 `application/octet-stream`.
+
+### Alignment with the Binary Data library
+
+Each action mirrors the `File` equivalent of an action apps already use, so the signatures follow
+their precedents rather than inventing new conventions:
+
+| This action | Precedent |
+|---|---|
+| `ComputeFileHash` | `Security.ComputeBinaryHash` — Binary Data output, SHA512 default |
+| `Compare` | `BinaryData.Compare` — `Equal` output |
+| `FileToBase64` | `BinaryData.BinaryToBase64` |
+| `Base64ToFile` | `BinaryData.Base64ToBinary` |
+| `TextToFile` | `BinaryData.TextToBinaryData` |
+| `FileSize` | `BinaryData.BinaryDataSize` |
+| `BinaryDataToFile` | none — new action |
+
+`ComputeFileHash` therefore returns raw digest bytes, not a checksum string: pass the result through
+`BinaryDataToHex` for a hex checksum or `BinaryToBase64` for a base64 digest, exactly as with
+`ComputeBinaryHash`.
+
+Two divergences are deliberate. `FileSize` returns a **Long Integer** where `BinaryDataSize` returns
+an Integer, because an Integer stops at 2 GB and a File exists to carry more than that. And
+`TextToFile` defaults to **UTF-8** where `TextToBinaryData` falls back to the system's ANSI code page,
+which has no stable meaning on the Linux hosts this library runs on.
+
+There is no `FileToText` or `FileToBinaryData`: both would have to return the whole file as a value
+crossing the ODC boundary, so both would be capped at ~5.5 MB — the very limit the File type exists to
+escape. `FileToBase64` is the one capped exception, kept for data-URI and third-party-API interop.
 
 ## Platform constraints that shape the design
 

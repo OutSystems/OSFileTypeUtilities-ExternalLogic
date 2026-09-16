@@ -81,6 +81,48 @@ public class TextEncodingsTests {
         Assert.Equal(Encoding.ASCII.GetBytes("é"), result);
     }
 
+    /// <summary>
+    /// A developer moving from <c>BinaryData.TextToBinaryData</c> brings that action's four encoding
+    /// names with them, so every one of them has to resolve here rather than throw.
+    /// </summary>
+    [Theory]
+    [InlineData("unicode")]
+    [InlineData("utf-8")]
+    [InlineData("utf-16")]
+    [InlineData("ascii")]
+    public void Resolve_NameAcceptedByTextToBinaryData_ResolvesWithoutThrowing(string encoding) {
+        // Arrange + Act
+        var spec = TextEncodings.Resolve(encoding);
+
+        // Assert
+        Assert.NotNull(spec.Encoding);
+    }
+
+    [Fact]
+    public void Resolve_Unicode_MatchesUtf16() {
+        // Arrange
+        var unicode = TextEncodings.Resolve("unicode");
+        var utf16 = TextEncodings.Resolve("UTF-16");
+
+        // Act
+        var result = unicode.GetBytes("A");
+
+        // Assert
+        Assert.Equal(utf16.GetBytes("A"), result);
+    }
+
+    [Fact]
+    public void Resolve_Latin1Alias_EncodesTheSameAsIso88591() {
+        // Arrange
+        var spec = TextEncodings.Resolve("Latin1");
+
+        // Act
+        var result = spec.GetBytes("é");
+
+        // Assert
+        Assert.Equal(new byte[] { 0xE9 }, result);
+    }
+
     [Fact]
     public void Resolve_UnknownEncoding_ThrowsListingSupportedValues() {
         // Arrange + Act

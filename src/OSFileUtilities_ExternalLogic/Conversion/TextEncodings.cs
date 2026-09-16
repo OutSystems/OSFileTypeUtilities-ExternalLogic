@@ -12,12 +12,19 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Conversion {
         internal const string Default = "UTF-8";
 
         /// <summary>Human readable list of the accepted encoding names, used in error messages.</summary>
-        internal const string SupportedNames = "UTF-8, UTF-8-BOM, UTF-16, UTF-16BE, UTF-32, ASCII, ISO-8859-1";
+        internal const string SupportedNames =
+            "UTF-8, UTF-8-BOM, UTF-16 (also Unicode), UTF-16BE, UTF-32, ASCII, ISO-8859-1 (also Latin1)";
 
         /// <summary>
         /// Resolves an encoding name into an encoding and a flag telling whether the byte order mark
         /// should be written. UTF-8 without a BOM is the default because it is what most systems expect.
         /// </summary>
+        /// <remarks>
+        /// The four names accepted by <c>BinaryData.TextToBinaryData</c> — unicode, utf-8, utf-16 and
+        /// ascii — all resolve here, so a developer can carry the same vocabulary across. The default
+        /// deliberately differs: that action falls back to the system's ANSI code page, which is a
+        /// Windows notion with no stable meaning on the Linux hosts this library runs on.
+        /// </remarks>
         internal static TextEncodingSpec Resolve(string? encoding) {
             if (string.IsNullOrWhiteSpace(encoding)) {
                 return new TextEncodingSpec(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), false);

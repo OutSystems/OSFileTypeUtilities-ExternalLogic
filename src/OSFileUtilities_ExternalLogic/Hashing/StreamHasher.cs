@@ -16,10 +16,9 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Hashing {
         private const int BufferSize = 81920;
 
         /// <summary>
-        /// Consumes <paramref name="content"/> to the end and returns its hash as an uppercase
-        /// hexadecimal string.
+        /// Consumes <paramref name="content"/> to the end and returns its raw hash bytes.
         /// </summary>
-        internal static async Task<string> ComputeHexHashAsync(
+        internal static async Task<byte[]> ComputeHashAsync(
                 Stream content, HashAlgorithmName algorithm, CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(content);
 
@@ -35,7 +34,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Hashing {
                 ArrayPool<byte>.Shared.Return(buffer);
             }
 
-            return Convert.ToHexString(hash.GetHashAndReset());
+            return hash.GetHashAndReset();
         }
     }
 }

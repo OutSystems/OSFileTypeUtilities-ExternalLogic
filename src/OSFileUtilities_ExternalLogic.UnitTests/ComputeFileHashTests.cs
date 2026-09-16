@@ -9,7 +9,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.UnitTests;
 public class ComputeFileHashTests {
 
     [Fact]
-    public void ComputeFileHash_NoAlgorithm_ReturnsUppercaseSha256Hex() {
+    public void ComputeFileHash_NoAlgorithm_ReturnsSha512Bytes() {
         // Arrange
         var storage = new InMemoryFileStorage();
         var file = storage.Add(Encoding.ASCII.GetBytes("abc"));
@@ -19,7 +19,30 @@ public class ComputeFileHashTests {
         var result = utilities.ComputeFileHash(file);
 
         // Assert
-        Assert.Equal("BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD", result);
+        Assert.Equal(
+            Convert.FromHexString(
+                "DDAF35A193617ABACC417349AE20413112E6FA4E89A97EA20A9EEEE64B55D39A" +
+                "2192992A274FC1A836BA3C23A3FEEBBD454D4423643CE80E2A9AC94FA54CA49F"),
+            result);
+    }
+
+    /// <summary>
+    /// The action mirrors <c>Security.ComputeBinaryHash</c>, which hands back Binary Data rather than a
+    /// hex string. A 64 byte SHA512 digest would be 128 characters if it were ever stringified, so the
+    /// length alone tells the two apart.
+    /// </summary>
+    [Fact]
+    public void ComputeFileHash_Always_ReturnsRawDigestBytesRatherThanHexText() {
+        // Arrange
+        var storage = new InMemoryFileStorage();
+        var file = storage.Add(Encoding.ASCII.GetBytes("abc"));
+        var utilities = new OSFileUtilities_ExternalLogic(storage);
+
+        // Act
+        var result = utilities.ComputeFileHash(file, "SHA512");
+
+        // Assert
+        Assert.Equal(64, result.Length);
     }
 
     [Fact]
@@ -33,7 +56,7 @@ public class ComputeFileHashTests {
         var result = utilities.ComputeFileHash(file, "MD5");
 
         // Assert
-        Assert.Equal("900150983CD24FB0D6963F7D28E17F72", result);
+        Assert.Equal(Convert.FromHexString("900150983CD24FB0D6963F7D28E17F72"), result);
     }
 
     [Fact]

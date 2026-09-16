@@ -13,46 +13,48 @@ public class StreamHasherTests {
     [InlineData("SHA256", "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD")]
     [InlineData("SHA384", "CB00753F45A35E8BB5A03D699AC65007272C32AB0EDED1631A8B605A43FF5BED8086072BA1E7CC2358BAECA134C825A7")]
     [InlineData("SHA512", "DDAF35A193617ABACC417349AE20413112E6FA4E89A97EA20A9EEEE64B55D39A2192992A274FC1A836BA3C23A3FEEBBD454D4423643CE80E2A9AC94FA54CA49F")]
-    public async Task ComputeHexHashAsync_KnownVector_ReturnsExpectedUppercaseHex(string algorithm, string expected) {
+    public async Task ComputeHashAsync_KnownVector_ReturnsExpectedBytes(string algorithm, string expected) {
         // Arrange
         using var content = new MemoryStream(Encoding.ASCII.GetBytes("abc"));
 
         // Act
-        var result = await StreamHasher.ComputeHexHashAsync(content, HashAlgorithms.Resolve(algorithm), TestContext.Current.CancellationToken);
+        var result = await StreamHasher.ComputeHashAsync(content, HashAlgorithms.Resolve(algorithm), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(expected, result);
+        Assert.Equal(Convert.FromHexString(expected), result);
     }
 
     [Fact]
-    public async Task ComputeHexHashAsync_EmptyStream_ReturnsHashOfEmptyInput() {
+    public async Task ComputeHashAsync_EmptyStream_ReturnsHashOfEmptyInput() {
         // Arrange
         using var content = new MemoryStream([]);
 
         // Act
-        var result = await StreamHasher.ComputeHexHashAsync(content, HashAlgorithmName.SHA256, TestContext.Current.CancellationToken);
+        var result = await StreamHasher.ComputeHashAsync(content, HashAlgorithmName.SHA256, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", result);
+        Assert.Equal(
+            Convert.FromHexString("E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"),
+            result);
     }
 
     [Fact]
-    public async Task ComputeHexHashAsync_ContentLargerThanTheReadBuffer_MatchesSingleShotHash() {
+    public async Task ComputeHashAsync_ContentLargerThanTheReadBuffer_MatchesSingleShotHash() {
         // Arrange
         var content = new byte[81920 * 3 + 137];
         Random.Shared.NextBytes(content);
-        var expected = Convert.ToHexString(SHA256.HashData(content));
+        var expected = SHA256.HashData(content);
         using var stream = new MemoryStream(content);
 
         // Act
-        var result = await StreamHasher.ComputeHexHashAsync(stream, HashAlgorithmName.SHA256, TestContext.Current.CancellationToken);
+        var result = await StreamHasher.ComputeHashAsync(stream, HashAlgorithmName.SHA256, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(expected, result);
     }
 
     [Fact]
-    public async Task ComputeHexHashAsync_CancelledToken_Throws() {
+    public async Task ComputeHashAsync_CancelledToken_Throws() {
         // Arrange
         using var content = new MemoryStream(new byte[1024]);
         using var cancelled = new CancellationTokenSource();
@@ -60,6 +62,6 @@ public class StreamHasherTests {
 
         // Act + Assert
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => StreamHasher.ComputeHexHashAsync(content, HashAlgorithmName.SHA256, cancelled.Token));
+            () => StreamHasher.ComputeHashAsync(content, HashAlgorithmName.SHA256, cancelled.Token));
     }
 }

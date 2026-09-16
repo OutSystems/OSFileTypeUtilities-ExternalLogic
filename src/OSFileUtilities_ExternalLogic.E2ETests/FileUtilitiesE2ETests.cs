@@ -28,13 +28,15 @@ public class FileUtilitiesE2ETests {
             Assert.Skip("No ODC tenant configured. Copy appsettings.template.json to appsettings.json to enable this test.");
         }
 
+        // ComputeFileHash returns Binary Data, so the wrapper action applies BinaryDataToHex before
+        // putting the digest in the response.
         var content = "the quick brown fox";
-        var expected = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+        var expected = Convert.ToHexString(SHA512.HashData(Encoding.UTF8.GetBytes(content)));
         using var client = CreateClient();
 
         // Act
         var response = await client.PostAsJsonAsync("/rest/FileUtilitiesTests/ComputeTextHash",
-            new { Text = content, Algorithm = "SHA256" }, TestContext.Current.CancellationToken);
+            new { Text = content, Algorithm = "SHA512" }, TestContext.Current.CancellationToken);
 
         // Assert
         response.EnsureSuccessStatusCode();
@@ -58,7 +60,7 @@ public class FileUtilitiesE2ETests {
         // Assert
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<CompareResponse>(TestContext.Current.CancellationToken);
-        Assert.True(payload?.AreEqual);
+        Assert.True(payload?.Equal);
     }
 
     private static HttpClient CreateClient() {
@@ -76,5 +78,5 @@ public class FileUtilitiesE2ETests {
 
     private sealed record HashResponse(string Hash);
 
-    private sealed record CompareResponse(bool AreEqual);
+    private sealed record CompareResponse(bool Equal);
 }
