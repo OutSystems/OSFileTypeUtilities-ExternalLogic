@@ -3,7 +3,9 @@
 An [OutSystems Developer Cloud (ODC)](https://www.outsystems.com/developer-cloud/) external logic
 library that hashes, compares and converts values of the ODC **File** data type.
 
-On the ODC Portal and in ODC Studio the library appears as **OutSystems File Type Utilities**.
+On the ODC Portal and in ODC Studio the library appears as **OutSystems_File_Type_Utilities**. The
+underscores are not a style choice: ODC restricts an external library name to letters, numbers and
+underscores, and rejects anything else when the library is published.
 
 Tracked by [RDV-1862](https://outsystemsrd.atlassian.net/browse/RDV-1862).
 
@@ -123,13 +125,14 @@ exercised locally, and how to configure a tenant.
 |---|---|
 | GitHub repository | `OSFileUtilities-ExternalLogic` |
 | Solution, project, assembly, ZIP | `OSFileUtilities_ExternalLogic` |
-| ODC Portal / ODC Studio (`[OSInterface(Name = …)]`) | `OutSystems File Type Utilities` |
+| ODC Portal / ODC Studio (`[OSInterface(Name = …)]`) | `OutSystems_File_Type_Utilities` |
 | Root namespace | `OutSystems.OSFileUtilities_ExternalLogic` |
 
-The SDK reference does not document whether an external library name may contain spaces. The spaced
-name must therefore be confirmed by uploading the package to a tenant; if the External Library Worker
-rejects it, fall back to `OutSystems_File_Type_Utilities`. Once apps consume the library, use
-`OSInterfaceAttribute.OriginalName` to rename it without breaking their references.
+ODC constrains the last of these. An external library name may contain only letters, numbers and
+underscores (`OS-ELG-MODL-05021`), may not exceed 50 characters (`05019`), and may not begin with a
+number (`05020`) or an underscore (`05022`). The name is validated when the library is published, not
+when the assembly is compiled, so a violation surfaces only on upload. Once apps consume the library,
+use `OSInterfaceAttribute.OriginalName` to rename it without breaking their references.
 
 ## Known limitations
 

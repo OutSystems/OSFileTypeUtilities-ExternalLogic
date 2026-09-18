@@ -10,13 +10,14 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
     /// </summary>
     /// <remarks>
     /// The <c>Name</c> below is what ODC Portal and ODC Studio display for this external library.
-    /// Spaces in an external library name are not documented as supported by the SDK reference, so
-    /// this value must be validated by uploading the package to a tenant. If the External Library
-    /// Worker rejects it, fall back to "OutSystems_File_Type_Utilities" and, once apps consume the
-    /// library, use <c>OriginalName</c> to rename without breaking references.
+    /// Underscores rather than spaces because the External Library Worker validates the name against
+    /// letters, numbers and underscores only (OS-ELG-MODL-05021), rejecting anything else at publish
+    /// time. The same rules cap it at 50 characters and forbid a leading number or underscore
+    /// (OS-ELG-MODL-05019, 05020, 05022). Once apps consume the library, renaming means setting
+    /// <c>OriginalName</c> to the old value so existing references keep resolving.
     /// </remarks>
     [OSInterface(
-        Name = "OutSystems File Type Utilities",
+        Name = "OutSystems_File_Type_Utilities",
         Description = "Hash, compare and convert File values in OutSystems Developer Cloud (ODC) apps.")]
     public interface IOSFileUtilities_ExternalLogic {
 

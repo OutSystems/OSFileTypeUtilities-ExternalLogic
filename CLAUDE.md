@@ -57,9 +57,16 @@ E2E tests need a live tenant and skip otherwise — see [CONTRIBUTING.md](./CONT
   Integer, `TextToFile` defaulting to UTF-8) are documented in `<remarks>` on the interface — do not
   "fix" them.
 
+## Naming constraint
+
+- The ODC Portal display name is set via `[OSInterface(Name = ...)]` and the External Library Worker
+  validates it: letters, numbers and underscores only (`OS-ELG-MODL-05021`), at most 50 characters
+  (`05019`), no leading number (`05020`) or underscore (`05022`). Hence
+  `OutSystems_File_Type_Utilities` — a spaced name is rejected at publish time, not at build time, so
+  the compiler will not catch a regression here.
+- Renaming after apps consume the library requires `OriginalName` set to the previous value, or
+  existing references break.
+
 ## Unverified
 
-- The ODC Portal display name `"OutSystems File Type Utilities"` is set via
-  `[OSInterface(Name = ...)]`. Whether the SDK permits spaces in that name is undocumented and has
-  not been verified against a real tenant. Documented fallback: `OutSystems_File_Type_Utilities`.
-- Nothing else. The `net10.0` build and all tests are verified locally on SDK 10.0.401.
+- Nothing. The `net10.0` build and all tests are verified locally on SDK 10.0.401.
