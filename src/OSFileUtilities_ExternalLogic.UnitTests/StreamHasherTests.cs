@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using OutSystems.OSFileUtilities_ExternalLogic.Hashing;
+using OutSystems.OSFileUtilities_ExternalLogic.Utils;
 
 namespace OutSystems.OSFileUtilities_ExternalLogic.UnitTests;
 
@@ -51,6 +52,25 @@ public class StreamHasherTests {
 
         // Assert
         Assert.Equal(expected, result);
+    }
+
+    /// <summary>
+    /// The count has to be the total across every buffer, not the size of the last read, because it is
+    /// what a timeout reports back to the calling app as the progress it made.
+    /// </summary>
+    [Fact]
+    public async Task ComputeHashAsync_WithAProgressCounter_CountsEveryByteItRead() {
+        // Arrange
+        var content = new byte[(81920 * 2) + 17];
+        using var stream = new MemoryStream(content);
+        var progress = new ExecutionLimits.ByteCounter();
+
+        // Act
+        await StreamHasher.ComputeHashAsync(
+            stream, HashAlgorithmName.SHA256, TestContext.Current.CancellationToken, progress);
+
+        // Assert
+        Assert.Equal(content.Length, progress.Bytes);
     }
 
     [Fact]

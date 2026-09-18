@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -33,8 +34,14 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
         internal static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(80);
 
         /// <summary>Runs <paramref name="operation"/> synchronously, honouring <see cref="OperationTimeout"/>.</summary>
-        internal static T Run<T>(Func<CancellationToken, Task<T>> operation) {
-            return Run(operation, OperationTimeout);
+        /// <param name="operation">The work to run.</param>
+        /// <param name="progress">
+        /// Optional counter recording how much of the content was read, used to explain a timeout. The
+        /// exception message is the library's only diagnostic channel: it travels back to the calling app,
+        /// which is the one place an OutSystems developer can see it.
+        /// </param>
+        internal static T Run<T>(Func<CancellationToken, Task<T>> operation, ByteCounter? progress = null) {
+            return Run(operation, OperationTimeout, progress);
         }
 
         /// <summary>
@@ -42,7 +49,8 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
         /// <see cref="OperationTimeout"/>; this overload exists so tests can reach the timeout path
         /// without waiting for it.
         /// </summary>
-        internal static T Run<T>(Func<CancellationToken, Task<T>> operation, TimeSpan timeout) {
+        internal static T Run<T>(Func<CancellationToken, Task<T>> operation, TimeSpan timeout,
+                ByteCounter? progress = null) {
             ArgumentNullException.ThrowIfNull(operation);
 
             return AsyncUtils.StartAndWait(async () => {
@@ -50,12 +58,63 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
                 try {
                     return await operation(deadline.Token).ConfigureAwait(false);
                 } catch (OperationCanceledException exception) when (deadline.IsCancellationRequested) {
-                    throw new TimeoutException(
-                        $"The operation did not complete within {timeout.TotalSeconds:F0} seconds. " +
-                        "Consider using a smaller file.",
-                        exception);
+                    throw new TimeoutException(DescribeTimeout(timeout, progress), exception);
                 }
             });
+        }
+
+        /// <summary>
+        /// Explains an expired deadline in terms of the progress the work made, because how far it got is
+        /// what separates a file that is genuinely too large from content that never arrived — a bare
+        /// deadline reports both identically.
+        /// </summary>
+        private static string DescribeTimeout(TimeSpan timeout, ByteCounter? progress) {
+            var seconds = timeout.TotalSeconds.ToString("F0", CultureInfo.InvariantCulture);
+            var deadline = $"The operation did not complete within {seconds} seconds";
+
+            // Without a counter there is no progress to report: the callers that omit one read their
+            // content in a single call, where size remains the likeliest cause.
+            if (progress is null) {
+                return $"{deadline}. Consider using a smaller file.";
+            }
+
+            var read = progress.Bytes;
+
+            // Nothing arrived, so the size cannot be what the request struggled with — a one byte file
+            // would have failed identically, and recommending a smaller one would send a reader the
+            // wrong way. Say only what is known: that no content was read.
+            if (read == 0) {
+                return $"{deadline}, before any content was read, so the size of the file is unlikely " +
+                    "to be the cause.";
+            }
+
+            return $"{deadline} after reading {read.ToString("N0", CultureInfo.InvariantCulture)} bytes. " +
+                "Consider using a smaller file.";
+        }
+
+        /// <summary>
+        /// Counts the bytes an operation has read, so an expired deadline can say how far it got.
+        /// </summary>
+        /// <remarks>
+        /// Nested here because the timeout message is the only thing it exists to serve. Updates go
+        /// through <see cref="Interlocked"/> because <c>Compare</c> hashes its two files concurrently
+        /// against a single counter.
+        /// </remarks>
+        internal sealed class ByteCounter {
+
+            private long bytes;
+
+            /// <summary>Bytes counted so far.</summary>
+            internal long Bytes => Volatile.Read(ref bytes);
+
+            /// <summary>
+            /// Records one completed read. Adding to a field is all this can do: it is called once per
+            /// buffer from the streaming hash loop, hundreds of times for a single file, and anything
+            /// heavier would show up in the allocation assertion that proves the content is streamed.
+            /// </summary>
+            internal void Add(int count) {
+                Interlocked.Add(ref bytes, count);
+            }
         }
     }
 }

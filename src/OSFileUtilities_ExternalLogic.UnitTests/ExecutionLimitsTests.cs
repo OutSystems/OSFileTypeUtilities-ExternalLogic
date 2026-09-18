@@ -50,6 +50,7 @@ public class ExecutionLimitsTests {
 
         // Assert
         Assert.Contains("did not complete within", exception.Message);
+        Assert.Contains("Consider using a smaller file", exception.Message);
         Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
     }
 
@@ -66,6 +67,53 @@ public class ExecutionLimitsTests {
         // Act + Assert
         Assert.ThrowsAny<OperationCanceledException>(
             () => ExecutionLimits.Run(_ => Task.FromCanceled<int>(unrelated.Token), TimeSpan.FromSeconds(30)));
+    }
+
+    /// <summary>
+    /// A bare deadline reports a file that is genuinely too large for one request and storage that is
+    /// responding slowly with the identical message. How many bytes were read before the deadline expired
+    /// is what tells the two apart, and the exception is the only channel that reaches the calling app.
+    /// </summary>
+    [Fact]
+    public void Run_DeadlineExpiredAfterReadingSomeContent_ReportsHowFarItGot() {
+        // Arrange
+        var deadline = TimeSpan.FromMilliseconds(50);
+        var progress = new ExecutionLimits.ByteCounter();
+        progress.Add(1024);
+
+        // Act
+        var exception = Assert.Throws<TimeoutException>(() => ExecutionLimits.Run(async cancellationToken => {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }, deadline, progress));
+
+        // Assert
+        Assert.Contains("after reading 1,024 bytes", exception.Message);
+        Assert.Contains("Consider using a smaller file", exception.Message);
+    }
+
+    /// <summary>
+    /// Content that never arrived is not a size problem: a one byte file would have failed the same way,
+    /// so recommending a smaller one would send a reader after the wrong cause. "After reading 0 bytes"
+    /// would also read as a measurement rather than as the absence of one.
+    /// </summary>
+    [Fact]
+    public void Run_DeadlineExpiredBeforeReadingAnything_DoesNotBlameTheFileSize() {
+        // Arrange
+        var deadline = TimeSpan.FromMilliseconds(50);
+        var progress = new ExecutionLimits.ByteCounter();
+
+        // Act
+        var exception = Assert.Throws<TimeoutException>(() => ExecutionLimits.Run(async cancellationToken => {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }, deadline, progress));
+
+        // Assert
+        Assert.Contains("did not complete within", exception.Message);
+        Assert.Contains("before any content was read", exception.Message);
+        Assert.DoesNotContain("after reading", exception.Message);
+        Assert.DoesNotContain("smaller file", exception.Message);
     }
 
     [Fact]

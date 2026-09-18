@@ -45,8 +45,10 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         public byte[] ComputeFileHash(IOSFile file, string algorithm = HashAlgorithms.Default) {
             ArgumentNullException.ThrowIfNull(file);
             var algorithmName = HashAlgorithms.Resolve(algorithm);
+            var progress = new ExecutionLimits.ByteCounter();
 
-            return ExecutionLimits.Run(cancellationToken => HashAsync(file, algorithmName, cancellationToken));
+            return ExecutionLimits.Run(
+                cancellationToken => HashAsync(file, algorithmName, progress, cancellationToken), progress);
         }
 
         /// <inheritdoc />
@@ -62,18 +64,21 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
                 return false;
             }
 
+            var progress = new ExecutionLimits.ByteCounter();
+
             return ExecutionLimits.Run(async cancellationToken => {
                 // Fixed algorithm: comparison is not the caller's choice, and both sides must agree.
                 // The two files are hashed concurrently: each side spends most of its time waiting on
                 // storage, and one deadline has to cover both, so reading them in sequence would halve
                 // the size this action can handle. Task.WhenAll completes only once both tasks have
-                // finished, faulted included, so neither read outlives the cancellation token.
-                var first = HashAsync(file1, HashAlgorithmName.SHA256, cancellationToken);
-                var second = HashAsync(file2, HashAlgorithmName.SHA256, cancellationToken);
+                // finished, faulted included, so neither read outlives the cancellation token. Both
+                // sides report into one counter, so a timeout names the bytes read across both files.
+                var first = HashAsync(file1, HashAlgorithmName.SHA256, progress, cancellationToken);
+                var second = HashAsync(file2, HashAlgorithmName.SHA256, progress, cancellationToken);
                 var hashes = await Task.WhenAll(first, second).ConfigureAwait(false);
 
                 return hashes[0].AsSpan().SequenceEqual(hashes[1]);
-            });
+            }, progress);
         }
 
         /// <inheritdoc />
@@ -89,6 +94,8 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
             ArgumentNullException.ThrowIfNull(file);
             PayloadLimits.EnsureBase64Encodable(file.Size);
 
+            // No byte counter: this is the one action that reads the whole file in a single call, so
+            // there is no incremental progress for a timeout to report.
             return ExecutionLimits.Run(async cancellationToken => {
                 var content = await Storage.ReadFileAsync(file, cancellationToken).ConfigureAwait(false);
 
@@ -133,9 +140,10 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
                 Storage.CreateFileAsync(name, type, content, cancellationToken: cancellationToken));
         }
 
-        private async Task<byte[]> HashAsync(IOSFile file, HashAlgorithmName algorithm, CancellationToken cancellationToken) {
+        private async Task<byte[]> HashAsync(IOSFile file, HashAlgorithmName algorithm,
+                ExecutionLimits.ByteCounter progress, CancellationToken cancellationToken) {
             await using var content = await Storage.ReadFileAsStreamAsync(file, cancellationToken).ConfigureAwait(false);
-            return await StreamHasher.ComputeHashAsync(content, algorithm, cancellationToken).ConfigureAwait(false);
+            return await StreamHasher.ComputeHashAsync(content, algorithm, cancellationToken, progress).ConfigureAwait(false);
         }
 
         /// <summary>
