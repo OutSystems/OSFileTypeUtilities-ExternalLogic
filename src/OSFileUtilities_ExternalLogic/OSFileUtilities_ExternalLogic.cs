@@ -2,6 +2,8 @@ using System;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using OutSystems.ExternalLibraries.SDK;
 using OutSystems.ExternalLibraries.SDK.FileStorage;
 using OutSystems.OSFileUtilities_ExternalLogic.Conversion;
@@ -17,6 +19,25 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
     public class OSFileUtilities_ExternalLogic : IOSFileUtilities_ExternalLogic {
 
         private readonly Lazy<IFileStorage> storage;
+        private readonly ILogger log;
+
+        /// <summary>
+        /// Constructor the ODC platform uses, receiving the platform's logger.
+        /// </summary>
+        /// <remarks>
+        /// ODC injects an <see cref="ILogger"/> here. Anything written to it reaches the tenant's own
+        /// ODC logs, so it is a diagnostic channel the calling developer can actually read — unlike
+        /// stdout, which Lambda forwards to a CloudWatch group in the OutSystems AWS account.
+        /// <para>
+        /// Which constructor ODC prefers when a parameterless one also exists is not documented. Both
+        /// are kept so the library still constructs if the platform picks the other, but that ambiguity
+        /// is only resolvable by uploading.
+        /// </para>
+        /// </remarks>
+        public OSFileUtilities_ExternalLogic(ILogger logger)
+            : this(new Lazy<IFileStorage>(FileStorage.GetInstance), logger) {
+            ArgumentNullException.ThrowIfNull(logger);
+        }
 
         /// <summary>
         /// Parameterless constructor required by the ODC platform.
@@ -25,18 +46,29 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         /// The storage instance is resolved lazily. <see cref="FileStorage.GetInstance"/> depends on
         /// a loader that the External Library Worker generates at ODC build time, so calling it
         /// eagerly would make this type impossible to construct anywhere else, including in tests.
+        /// Logging is disabled on this path: without a logger from the platform there is nowhere to
+        /// write, and <see cref="NullLogger"/> says so in the type system rather than with a null check
+        /// at every call site.
         /// </remarks>
-        public OSFileUtilities_ExternalLogic() : this(new Lazy<IFileStorage>(FileStorage.GetInstance)) {
+        public OSFileUtilities_ExternalLogic()
+            : this(new Lazy<IFileStorage>(FileStorage.GetInstance), NullLogger.Instance) {
         }
 
         /// <summary>Test constructor that injects a storage implementation.</summary>
         internal OSFileUtilities_ExternalLogic(IFileStorage storage)
-            : this(new Lazy<IFileStorage>(() => storage)) {
-            ArgumentNullException.ThrowIfNull(storage);
+            : this(storage, NullLogger.Instance) {
         }
 
-        private OSFileUtilities_ExternalLogic(Lazy<IFileStorage> storage) {
+        /// <summary>Test constructor that injects storage and captures what is logged.</summary>
+        internal OSFileUtilities_ExternalLogic(IFileStorage storage, ILogger logger)
+            : this(new Lazy<IFileStorage>(() => storage), logger) {
+            ArgumentNullException.ThrowIfNull(storage);
+            ArgumentNullException.ThrowIfNull(logger);
+        }
+
+        private OSFileUtilities_ExternalLogic(Lazy<IFileStorage> storage, ILogger log) {
             this.storage = storage;
+            this.log = log;
         }
 
         private IFileStorage Storage => storage.Value;
@@ -48,7 +80,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
             var progress = new ExecutionLimits.ByteCounter();
 
             return ExecutionLimits.Run(
-                cancellationToken => HashAsync(file, algorithmName, progress, cancellationToken), progress);
+                cancellationToken => HashAsync(file, algorithmName, progress, cancellationToken), progress, log);
         }
 
         /// <inheritdoc />
@@ -78,7 +110,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
                 var hashes = await Task.WhenAll(first, second).ConfigureAwait(false);
 
                 return hashes[0].AsSpan().SequenceEqual(hashes[1]);
-            }, progress);
+            }, progress, log);
         }
 
         /// <inheritdoc />
@@ -102,7 +134,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
                 // Size is metadata; the content is what actually has to fit in the response.
                 PayloadLimits.EnsureBase64Encodable(content.LongLength);
                 return Convert.ToBase64String(content);
-            });
+            }, log: log);
         }
 
         /// <inheritdoc />
@@ -137,7 +169,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
             var type = ContentTypes.ResolveOrInfer(contentType, name);
 
             return ExecutionLimits.Run(cancellationToken =>
-                Storage.CreateFileAsync(name, type, content, cancellationToken: cancellationToken));
+                Storage.CreateFileAsync(name, type, content, cancellationToken: cancellationToken), log: log);
         }
 
         private async Task<byte[]> HashAsync(IOSFile file, HashAlgorithmName algorithm,

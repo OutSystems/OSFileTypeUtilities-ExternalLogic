@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using OutSystems.OSFileUtilities_ExternalLogic.Test.Helpers;
 using OutSystems.OSFileUtilities_ExternalLogic.Utils;
 
 namespace OutSystems.OSFileUtilities_ExternalLogic.UnitTests;
@@ -121,5 +123,48 @@ public class ExecutionLimitsTests {
         // Arrange + Act + Assert
         Assert.Throws<ArgumentNullException>(
             () => ExecutionLimits.Run<int>(null!, TimeSpan.FromSeconds(30)));
+    }
+
+    /// <summary>
+    /// An expired deadline is logged as well as thrown. Thrown alone is not enough: a calling app that
+    /// catches the exception and shows its own message discards the only copy of the diagnostic, and the
+    /// platform log is the copy the app cannot swallow.
+    /// </summary>
+    [Fact]
+    public void Run_DeadlineExpires_LogsTheSameDiagnosticItThrows() {
+        // Arrange
+        var deadline = TimeSpan.FromMilliseconds(50);
+        var progress = new ExecutionLimits.ByteCounter();
+        progress.Add(2048);
+        var log = new FakeLogger();
+
+        // Act
+        var exception = Assert.Throws<TimeoutException>(() => ExecutionLimits.Run(async cancellationToken => {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }, deadline, progress, log));
+
+        // Assert
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal(exception.Message, entry.Message);
+        Assert.Contains("after reading 2,048 bytes", entry.Message);
+    }
+
+    /// <summary>
+    /// Logging is confined to the failure path. An action that succeeds writes nothing, so enabling the
+    /// logger cannot turn normal use into log volume.
+    /// </summary>
+    [Fact]
+    public void Run_OperationCompletesWithinTheDeadline_LogsNothing() {
+        // Arrange
+        var log = new FakeLogger();
+
+        // Act
+        var result = ExecutionLimits.Run(_ => Task.FromResult(7), TimeSpan.FromSeconds(30), log: log);
+
+        // Assert
+        Assert.Equal(7, result);
+        Assert.Empty(log.Entries);
     }
 }

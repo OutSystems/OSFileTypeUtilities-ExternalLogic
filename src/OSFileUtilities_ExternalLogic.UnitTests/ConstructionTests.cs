@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using OutSystems.ExternalLibraries.SDK.FileStorage;
+
 namespace OutSystems.OSFileUtilities_ExternalLogic.UnitTests;
 
 public class ConstructionTests {
@@ -17,9 +20,34 @@ public class ConstructionTests {
         Assert.IsType<IOSFileUtilities_ExternalLogic>(utilities, exactMatch: false);
     }
 
+    /// <summary>
+    /// The platform injects an <see cref="Microsoft.Extensions.Logging.ILogger"/> into this constructor.
+    /// Like the parameterless constructor it must not resolve storage eagerly, or the library becomes
+    /// impossible to construct off-platform.
+    /// </summary>
+    [Fact]
+    public void Constructor_WithALogger_DoesNotResolveFileStorage() {
+        // Arrange + Act
+        var utilities = new OSFileUtilities_ExternalLogic(NullLogger.Instance);
+
+        // Assert
+        Assert.IsType<IOSFileUtilities_ExternalLogic>(utilities, exactMatch: false);
+    }
+
+    [Fact]
+    public void Constructor_WithNullLogger_Throws() {
+        // Arrange + Act + Assert
+        Assert.Throws<ArgumentNullException>(
+            () => new OSFileUtilities_ExternalLogic((Microsoft.Extensions.Logging.ILogger)null!));
+    }
+
+    /// <summary>
+    /// The cast is required, not stylistic: a bare <c>null</c> is ambiguous between the storage and
+    /// logger constructors now that both exist.
+    /// </summary>
     [Fact]
     public void Constructor_WithNullStorage_Throws() {
         // Arrange + Act + Assert
-        Assert.Throws<ArgumentNullException>(() => new OSFileUtilities_ExternalLogic(null!));
+        Assert.Throws<ArgumentNullException>(() => new OSFileUtilities_ExternalLogic((IFileStorage)null!));
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
 
@@ -36,12 +37,16 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
         /// <summary>Runs <paramref name="operation"/> synchronously, honouring <see cref="OperationTimeout"/>.</summary>
         /// <param name="operation">The work to run.</param>
         /// <param name="progress">
-        /// Optional counter recording how much of the content was read, used to explain a timeout. The
-        /// exception message is the library's only diagnostic channel: it travels back to the calling app,
-        /// which is the one place an OutSystems developer can see it.
+        /// Optional counter recording how much of the content was read, used to explain a timeout.
         /// </param>
-        internal static T Run<T>(Func<CancellationToken, Task<T>> operation, ByteCounter? progress = null) {
-            return Run(operation, OperationTimeout, progress);
+        /// <param name="log">
+        /// Optional platform logger. The exception reaches the calling app, but an app that catches it
+        /// and substitutes its own error message discards the only copy of the diagnostic; the platform
+        /// log keeps one the app cannot swallow.
+        /// </param>
+        internal static T Run<T>(Func<CancellationToken, Task<T>> operation, ByteCounter? progress = null,
+                ILogger? log = null) {
+            return Run(operation, OperationTimeout, progress, log);
         }
 
         /// <summary>
@@ -50,7 +55,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
         /// without waiting for it.
         /// </summary>
         internal static T Run<T>(Func<CancellationToken, Task<T>> operation, TimeSpan timeout,
-                ByteCounter? progress = null) {
+                ByteCounter? progress = null, ILogger? log = null) {
             ArgumentNullException.ThrowIfNull(operation);
 
             return AsyncUtils.StartAndWait(async () => {
@@ -58,7 +63,13 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
                 try {
                     return await operation(deadline.Token).ConfigureAwait(false);
                 } catch (OperationCanceledException exception) when (deadline.IsCancellationRequested) {
-                    throw new TimeoutException(DescribeTimeout(timeout, progress), exception);
+                    var message = DescribeTimeout(timeout, progress);
+
+                    // Warning rather than Error: the request failed, but a deadline expiring on an
+                    // oversized file is the library working as designed, not a fault in it.
+                    log?.LogWarning("{Diagnostic}", message);
+
+                    throw new TimeoutException(message, exception);
                 }
             });
         }
