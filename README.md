@@ -23,7 +23,7 @@ data types apps already use.
 | Action | Inputs | Output | Notes |
 |---|---|---|---|
 | `ComputeFileHash` | File, Algorithm | `Hash`: Binary Data | MD5, SHA1, SHA256, SHA384, SHA512 (default). Streams the content, so memory use is constant. |
-| `Compare` | File1, File2 | `Equal`: Boolean | Short-circuits on the same key and version, then on differing sizes, and only then hashes both. |
+| `Compare` | File1, File2 | `Equal`: Boolean | Short-circuits on the same key and version, then on differing sizes, and only then hashes both — concurrently, so both fit in one deadline. |
 | `BinaryDataToFile` | BinaryData, FileName, ContentType | `File` | Limited by the ODC request payload ceiling. |
 | `FileToBase64` | File | `Base64`: Text | Rejects files above ~4.1 MB, because base64 inflates content by 4/3. |
 | `Base64ToFile` | Base64, FileName, ContentType | `File` | A `data:...;base64,` prefix is accepted and ignored. |
@@ -66,7 +66,7 @@ escape. `FileToBase64` is the one capped exception, kept for data-URI and third-
 | Constraint | Consequence |
 |---|---|
 | ~5.5 MB request/response payload | Binary Data and Text values crossing the boundary are size checked before any storage call. Base64 output is capped at 4,325,376 source bytes. |
-| 95 s execution timeout | Every action runs under a 90 s deadline and fails with a clear `TimeoutException` instead of being killed by the platform. |
+| 95 s execution timeout | Every action runs under an 80 s deadline and fails with a clear `TimeoutException` instead of being killed by the platform. The 15 s margin covers the cold start that is already spent before the action body runs. |
 | External logic actions cannot be `async` | Async storage calls are bridged by `Utils/AsyncUtils.StartAndWait`. |
 | A File can be far larger than available memory | Hashing and comparison stream the content in 80 KB chunks; nothing loads a whole File into a `byte[]` except `FileToBase64`, which is size capped. |
 | `FileStorage.GetInstance()` needs an ODC build | The storage instance is resolved lazily, so the library can be constructed and tested off-platform. |

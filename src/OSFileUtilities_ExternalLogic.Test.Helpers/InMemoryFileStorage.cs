@@ -17,8 +17,14 @@ public sealed class InMemoryFileStorage : IFileStorage {
     private readonly Dictionary<string, byte[]> contentByKey = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IDictionary<string, string>> userDataByKey = new(StringComparer.Ordinal);
 
+    private int readCount;
+
     /// <summary>Number of times a read operation was served, so tests can assert on I/O avoidance.</summary>
-    public int ReadCount { get; private set; }
+    /// <remarks>
+    /// Counted with <see cref="Interlocked"/> because <c>Compare</c> hashes its two files concurrently,
+    /// so two reads can be served at the same time.
+    /// </remarks>
+    public int ReadCount => Volatile.Read(ref readCount);
 
     /// <summary>Adds content directly, without going through the create actions.</summary>
     public IOSFile Add(byte[] content, string fileName = "test.bin", string contentType = "application/octet-stream") {
@@ -48,20 +54,20 @@ public sealed class InMemoryFileStorage : IFileStorage {
 
     public Task<byte[]> ReadFileAsync(IOSFile file, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        ReadCount++;
+        Interlocked.Increment(ref readCount);
         return Task.FromResult(Find(file));
     }
 
     public Task<Stream> ReadFileAsStreamAsync(IOSFile file, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        ReadCount++;
+        Interlocked.Increment(ref readCount);
         return Task.FromResult<Stream>(new MemoryStream(Find(file), writable: false));
     }
 
     public Task<Stream> ReadFileRangeAsync(IOSFile file, long startByte, long endByte,
             CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        ReadCount++;
+        Interlocked.Increment(ref readCount);
 
         var content = Find(file);
         var length = (int)Math.Min(endByte - startByte + 1, content.LongLength - startByte);

@@ -79,7 +79,7 @@ There is no analyser config in the repository; these are the conventions the exi
   `internal`, including all helpers under `Hashing/`, `Conversion/` and `Utils/`.
 - XML doc comments on public members and on non-obvious internal helpers. The library sets
   `GenerateDocumentationFile`, so a missing comment on a public member is a build warning.
-- Comments explain *why*, not *what* — why storage is resolved lazily, why the timeout is 90 s and
+- Comments explain *why*, not *what* — why storage is resolved lazily, why the timeout is 80 s and
   not 95 s, why the integration fixture is written to disk. Do not narrate the code.
 - Validate arguments first (`ArgumentNullException.ThrowIfNull`), then enforce payload limits, and
   only then perform I/O. Throw exceptions whose message tells an OutSystems developer what to do

@@ -102,14 +102,23 @@ touches real storage.
 ODC caps an external logic request or response payload at 5.5 MiB and kills a request at 95 seconds.
 Both are checked up front: inbound Binary Data and Text values are size checked before a File is
 created, `FileToBase64` rejects an oversized File from its reference metadata before reading, and all
-asynchronous work runs under a 90 second deadline that surfaces a `TimeoutException` instead of a
+asynchronous work runs under an 80 second deadline that surfaces a `TimeoutException` instead of a
 generic platform kill. Failing before I/O keeps Lambda time and storage calls from being spent on
 work that cannot possibly return.
+
+The 15 second margin between the two deadlines is deliberate. The platform starts counting when the
+app invokes the server action, while the internal deadline starts once the action body runs — after
+the Lambda execution environment has booted, the assembly has been loaded and JIT compiled, and the
+storage client has resolved. That gap is seconds on a cold start and is not observable from inside
+the action, so a margin narrower than the worst cold start would let the platform kill the request
+while the internal timer still believed it had time, producing exactly the generic error the deadline
+exists to replace. The 15 seconds is a conservative estimate rather than a measurement; it should be
+revisited once cold start has been measured on a tenant.
 
 **Evidence:**
 - `src/OSFileUtilities_ExternalLogic/Utils/PayloadLimits.cs` (in `EnsureWithinPayloadLimit`/`EnsureBase64Encodable`) - `MaxPayloadBytes` and the 4/3 base64 derivation
 - `src/OSFileUtilities_ExternalLogic/OSFileUtilities_ExternalLogic.cs` (in `BinaryDataToFile`, `Base64ToFile`, `TextToFile`, `FileToBase64`) - limit checks precede every `Storage` call
-- `src/OSFileUtilities_ExternalLogic/Utils/ExecutionLimits.cs` (in `Run`) - 90 s `CancellationTokenSource` wrapping every action
+- `src/OSFileUtilities_ExternalLogic/Utils/ExecutionLimits.cs` (in `Run`) - 80 s `CancellationTokenSource` wrapping every action, 15 s below the platform's 95 s
 - `src/OSFileUtilities_ExternalLogic/OSFileUtilities_ExternalLogic.cs` (in `Compare`, `FileSize`) - key/version and size short-circuits answer without I/O
 
 ### T4. File content must be streamed, never materialised in memory
@@ -120,9 +129,17 @@ action allowed to hold a whole File in a `byte[]` is `FileToBase64`, and only be
 fit in a response payload anyway — which is exactly why it is size capped twice (once from the
 reference metadata, once from the content actually read).
 
+Because streaming makes the read latency-bound rather than memory-bound, `Compare` hashes its two
+files concurrently: a single deadline has to cover both, so reading them one after the other would
+halve the file size the action can handle. `Task.WhenAll` joins them, which completes only once both
+tasks have finished — faulted included — so neither read can outlive the cancellation token source it
+was given.
+
 **Evidence:**
 - `src/OSFileUtilities_ExternalLogic/Hashing/StreamHasher.cs` (in `ComputeHashAsync`) - `IncrementalHash` plus `ArrayPool<byte>` with an 81920 byte buffer
 - `src/OSFileUtilities_ExternalLogic/OSFileUtilities_ExternalLogic.cs` (in `HashAsync`) - the only read path for hashing is `ReadFileAsStreamAsync`
+- `src/OSFileUtilities_ExternalLogic/OSFileUtilities_ExternalLogic.cs` (in `Compare`) - both hashes are started before either is awaited
+- `src/OSFileUtilities_ExternalLogic.UnitTests/CompareTests.cs` (in `Compare_TwoFilesToRead_ReadsThemConcurrently`) - a fake storage that holds each read until a second one is in flight
 - `src/OSFileUtilities_ExternalLogic.IntegrationTests/LargeFileIntegrationTests.cs` (in `ComputeFileHash_SixtyFourMegabyteFile_AllocatesFarLessThanTheFileSize`) - asserts allocations stay under 8 MB for 64 MB of content
 
 ### T5. Only the implementation class may depend on the ODC SDK
