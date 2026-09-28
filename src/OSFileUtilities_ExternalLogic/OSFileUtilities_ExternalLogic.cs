@@ -133,7 +133,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         /// <inheritdoc />
         public IOSFile Base64ToFile(string base64, string fileName, string contentType = "") {
             var content = Base64Content.Decode(base64);
-         
+
             return CreateFile(content, fileName, contentType);
         }
 

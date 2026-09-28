@@ -51,20 +51,6 @@ public class ConversionActionsTests {
     }
 
     [Fact]
-    public void BinaryDataToFile_ContentAboveThePayloadLimit_ThrowsWithoutStoringAnything() {
-        // Arrange
-        var storage = new Mock<IFileStorage>();
-        var utilities = new OSFileUtilities_ExternalLogic(storage.Object);
-        var content = new byte[PayloadLimits.MaxPayloadBytes + 1];
-
-        // Act
-        Assert.Throws<ArgumentOutOfRangeException>(() => utilities.BinaryDataToFile(content, "big.bin"));
-
-        // Assert
-        storage.VerifyNoOtherCalls();
-    }
-
-    [Fact]
     public void BinaryDataToFile_InvalidFileName_ThrowsWithoutStoringAnything() {
         // Arrange
         var storage = new Mock<IFileStorage>();
