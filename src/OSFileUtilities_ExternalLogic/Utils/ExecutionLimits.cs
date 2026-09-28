@@ -58,7 +58,13 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
                 ByteCounter? progress = null, ILogger? log = null) {
             ArgumentNullException.ThrowIfNull(operation);
 
-            return AsyncUtils.StartAndWait(async () => {
+            // The work starts on the thread pool rather than on this thread. An ODC action signature is
+            // synchronous, so something has to block; blocking the same thread the work started on can
+            // deadlock, because a continuation that needs that thread waits for a thread that is waiting
+            // for it. Starting elsewhere means the thread that waits is never the one the work resumes
+            // on. GetResult rather than Result or Wait, so the operation's own exception reaches the
+            // calling app instead of an AggregateException wrapping it.
+            return Task.Run(async () => {
                 using var deadline = new CancellationTokenSource(timeout);
                 try {
                     return await operation(deadline.Token).ConfigureAwait(false);
@@ -71,7 +77,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
 
                     throw new TimeoutException(message, exception);
                 }
-            });
+            }).GetAwaiter().GetResult();
         }
 
         /// <summary>

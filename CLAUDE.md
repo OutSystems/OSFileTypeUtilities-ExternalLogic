@@ -42,7 +42,8 @@ E2E tests need a live tenant and skip otherwise — see [CONTRIBUTING.md](./CONT
 - **Payload ceiling** (~5.5 MiB): check with `Utils/PayloadLimits.cs` *before* any I/O.
 - **95 s platform timeout**, guarded at 80 s: wrap async work in `Utils/ExecutionLimits.Run`. The 15 s
   margin covers cold start, which the internal deadline cannot see; do not narrow it.
-- **Action signatures cannot be `async`**: bridge with `Utils/AsyncUtils.StartAndWait`.
+- **Action signatures cannot be `async`**: bridge with `Utils/ExecutionLimits.Run`, which starts the
+  work on the thread pool and blocks. Never block the calling thread directly — that can deadlock.
 - **A File may exceed available memory**: stream it (`Hashing/StreamHasher.cs`); never load it into a
   `byte[]`. `FileToBase64` is the one deliberate exception and is size capped twice.
 - **A new test project needs its own `InternalsVisibleTo` entry** in

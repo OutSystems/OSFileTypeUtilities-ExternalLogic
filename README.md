@@ -3,20 +3,9 @@
 An [OutSystems Developer Cloud (ODC)](https://www.outsystems.com/developer-cloud/) external logic
 library that hashes, compares and converts values of the ODC **File** data type.
 
-On the ODC Portal and in ODC Studio the library appears as **OutSystems_File_Type_Utilities**. The
-underscores are not a style choice: ODC restricts an external library name to letters, numbers and
-underscores, and rejects anything else when the library is published.
-
-Tracked by [RDV-1862](https://outsystemsrd.atlassian.net/browse/RDV-1862).
-
 ## Why this exists
 
-The *Binaries in Native Cloud Storage* initiative introduced the `File` data type: file content lives
-in cloud storage and apps hold a reference to it, so a File never has to be loaded into memory to be
-passed around. The File Storage SDK low level design states that OutSystems developers "will be
-provided with the capabilities (e.g., Server Actions) to generate the checksum/signature/fingerprint
-of a File" — this library provides those capabilities, plus the conversions between `File` and the
-data types apps already use.
+"The Binaries in Native Cloud Storage initiative introduced the File data type: file content lives in cloud storage and apps hold a reference to it, so a File never has to be loaded into memory to be passed around. This library provides checksum/signature/fingerprint capabilities, plus the conversions between File and the data types apps already use."
 
 ## Server actions
 
@@ -33,33 +22,6 @@ data types apps already use.
 When `ContentType` is empty it is inferred from the file extension, falling back to
 `application/octet-stream`.
 
-### Alignment with the Binary Data library
-
-Each action mirrors the `File` equivalent of an action apps already use, so the signatures follow
-their precedents rather than inventing new conventions:
-
-| This action | Precedent |
-|---|---|
-| `ComputeFileHash` | `Security.ComputeBinaryHash` — Binary Data output, SHA512 default |
-| `Compare` | `BinaryData.Compare` — `Equal` output |
-| `FileToBase64` | `BinaryData.BinaryToBase64` |
-| `Base64ToFile` | `BinaryData.Base64ToBinary` |
-| `TextToFile` | `BinaryData.TextToBinaryData` |
-| `FileSize` | `BinaryData.BinaryDataSize` |
-| `BinaryDataToFile` | none — new action |
-
-`ComputeFileHash` therefore returns raw digest bytes, not a checksum string: pass the result through
-`BinaryDataToHex` for a hex checksum or `BinaryToBase64` for a base64 digest, exactly as with
-`ComputeBinaryHash`.
-
-Two divergences are deliberate. `FileSize` returns a **Long Integer** where `BinaryDataSize` returns
-an Integer, because an Integer stops at 2 GB and a File exists to carry more than that. And
-`TextToFile` defaults to **UTF-8** where `TextToBinaryData` falls back to the system's ANSI code page,
-which has no stable meaning on the Linux hosts this library runs on.
-
-There is no `FileToText` or `FileToBinaryData`: both would have to return the whole file as a value
-crossing the ODC boundary, so both would be capped at ~5.5 MB — the very limit the File type exists to
-escape. `FileToBase64` is the one capped exception, kept for data-URI and third-party-API interop.
 
 ## Platform constraints that shape the design
 
@@ -67,7 +29,7 @@ escape. `FileToBase64` is the one capped exception, kept for data-URI and third-
 |---|---|
 | ~5.5 MB request/response payload | Binary Data and Text values crossing the boundary are size checked before any storage call. Base64 output is capped at 4,325,376 source bytes. |
 | 95 s execution timeout | Every action runs under an 80 s deadline and fails with a clear `TimeoutException` instead of being killed by the platform. The 15 s margin covers the cold start that is already spent before the action body runs. |
-| External logic actions cannot be `async` | Async storage calls are bridged by `Utils/AsyncUtils.StartAndWait`. |
+| External logic actions cannot be `async` | Async storage calls are bridged by `Utils/ExecutionLimits.Run`. |
 | A File can be far larger than available memory | Hashing and comparison stream the content in 80 KB chunks; nothing loads a whole File into a `byte[]` except `FileToBase64`, which is size capped. |
 | `FileStorage.GetInstance()` needs an ODC build | The storage instance is resolved lazily, so the library can be constructed and tested off-platform. |
 

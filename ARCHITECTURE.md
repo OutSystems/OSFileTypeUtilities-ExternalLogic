@@ -50,7 +50,7 @@ graph TB
 | External Service | Communication Type | Purpose |
 |---|---|---|
 | ODC App (Server Action caller) | Sync (in-process invocation by ODC) | The only inbound path; the 7 methods of `IOSFileUtilities_ExternalLogic` |
-| ODC File Storage SDK (`IFileStorage`) | Sync (async API bridged by `Utils/AsyncUtils.StartAndWait`) | All File I/O: `ReadFileAsStreamAsync`, `ReadFileAsync`, `CreateFileAsync` |
+| ODC File Storage SDK (`IFileStorage`) | Sync (async API bridged by `Utils/ExecutionLimits.Run`) | All File I/O: `ReadFileAsStreamAsync`, `ReadFileAsync`, `CreateFileAsync` |
 | S3 (ODC Cloud) | Sync, behind `IFileStorage` | Where File content actually lives on ODC Cloud tenants |
 | SeaweedFS (Self-Hosted) | Sync, behind `IFileStorage` | Where File content actually lives on self-hosted tenants |
 | ODC External Library Worker | Build time (code generation) | Generates the loader class that `FileStorage.GetInstance()` resolves |
