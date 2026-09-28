@@ -27,13 +27,15 @@ public class ExecutionLimitsTests {
             "platform would kill the request before the TimeoutException could be raised.");
     }
 
+    /// <summary>
+    /// No deadline is passed, so this runs under <c>OperationTimeout</c> — the one every action uses, and
+    /// the one no other test here covers, because they all pass a short deadline to reach the timeout path
+    /// without waiting 80 seconds for it.
+    /// </summary>
     [Fact]
-    public void Run_OperationCompletesWithinTheDeadline_ReturnsItsResult() {
-        // Arrange
-        var deadline = TimeSpan.FromSeconds(30);
-
-        // Act
-        var result = ExecutionLimits.Run(_ => Task.FromResult(42), deadline);
+    public void Run_OperationCompletes_ReturnsItsResult() {
+        // Arrange + Act
+        var result = ExecutionLimits.Run(_ => Task.FromResult(42));
 
         // Assert
         Assert.Equal(42, result);
@@ -68,7 +70,7 @@ public class ExecutionLimitsTests {
 
         // Act + Assert
         Assert.ThrowsAny<OperationCanceledException>(
-            () => ExecutionLimits.Run(_ => Task.FromCanceled<int>(unrelated.Token), TimeSpan.FromSeconds(30)));
+            () => ExecutionLimits.Run(_ => Task.FromCanceled<int>(unrelated.Token)));
     }
 
     /// <summary>
@@ -121,8 +123,7 @@ public class ExecutionLimitsTests {
     [Fact]
     public void Run_NullOperation_Throws() {
         // Arrange + Act + Assert
-        Assert.Throws<ArgumentNullException>(
-            () => ExecutionLimits.Run<int>(null!, TimeSpan.FromSeconds(30)));
+        Assert.Throws<ArgumentNullException>(() => ExecutionLimits.Run<int>(null!));
     }
 
     /// <summary>
@@ -161,7 +162,7 @@ public class ExecutionLimitsTests {
         var log = new FakeLogger();
 
         // Act
-        var result = ExecutionLimits.Run(_ => Task.FromResult(7), TimeSpan.FromSeconds(30), log: log);
+        var result = ExecutionLimits.Run(_ => Task.FromResult(7), log: log);
 
         // Assert
         Assert.Equal(7, result);

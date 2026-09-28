@@ -34,8 +34,14 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
         /// </remarks>
         internal static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(80);
 
-        /// <summary>Runs <paramref name="operation"/> synchronously, honouring <see cref="OperationTimeout"/>.</summary>
+        /// <summary>Runs <paramref name="operation"/> synchronously under a deadline.</summary>
         /// <param name="operation">The work to run.</param>
+        /// <param name="timeout">
+        /// The deadline to apply. Omitted, it is <see cref="OperationTimeout"/>, which is what every
+        /// action uses. A caller supplying its own should only ever lower it: raising it past the margin
+        /// hands the request back to the platform kill this deadline exists to pre-empt. Tests pass a
+        /// short one to reach the timeout path without waiting for it.
+        /// </param>
         /// <param name="progress">
         /// Optional counter recording how much of the content was read, used to explain a timeout.
         /// </param>
@@ -44,19 +50,13 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
         /// and substitutes its own error message discards the only copy of the diagnostic; the platform
         /// log keeps one the app cannot swallow.
         /// </param>
-        internal static T Run<T>(Func<CancellationToken, Task<T>> operation, ByteCounter? progress = null,
-                ILogger? log = null) {
-            return Run(operation, OperationTimeout, progress, log);
-        }
-
-        /// <summary>
-        /// Runs <paramref name="operation"/> synchronously under an explicit deadline. Every action uses
-        /// <see cref="OperationTimeout"/>; this overload exists so tests can reach the timeout path
-        /// without waiting for it.
-        /// </summary>
-        internal static T Run<T>(Func<CancellationToken, Task<T>> operation, TimeSpan timeout,
+        internal static T Run<T>(Func<CancellationToken, Task<T>> operation, TimeSpan? timeout = null,
                 ByteCounter? progress = null, ILogger? log = null) {
             ArgumentNullException.ThrowIfNull(operation);
+
+            // A TimeSpan is not a compile-time constant, so it cannot be the parameter's default. An
+            // omitted deadline arrives as null and means OperationTimeout.
+            var effectiveTimeout = timeout ?? OperationTimeout;
 
             // The work starts on the thread pool rather than on this thread. An ODC action signature is
             // synchronous, so something has to block; blocking the same thread the work started on can
@@ -65,11 +65,11 @@ namespace OutSystems.OSFileUtilities_ExternalLogic.Utils {
             // on. GetResult rather than Result or Wait, so the operation's own exception reaches the
             // calling app instead of an AggregateException wrapping it.
             return Task.Run(async () => {
-                using var deadline = new CancellationTokenSource(timeout);
+                using var deadline = new CancellationTokenSource(effectiveTimeout);
                 try {
                     return await operation(deadline.Token).ConfigureAwait(false);
                 } catch (OperationCanceledException exception) when (deadline.IsCancellationRequested) {
-                    var message = DescribeTimeout(timeout, progress);
+                    var message = DescribeTimeout(effectiveTimeout, progress);
 
                     // Warning rather than Error: the request failed, but a deadline expiring on an
                     // oversized file is the library working as designed, not a fault in it.

@@ -80,7 +80,8 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
             var progress = new ExecutionLimits.ByteCounter();
 
             return ExecutionLimits.Run(
-                cancellationToken => HashAsync(file, algorithmName, progress, cancellationToken), progress, log);
+                cancellationToken => HashAsync(file, algorithmName, progress, cancellationToken),
+                progress: progress, log: log);
         }
 
         /// <inheritdoc />
@@ -104,7 +105,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
                 var hashes = await Task.WhenAll(first, second).ConfigureAwait(false);
 
                 return hashes[0].AsSpan().SequenceEqual(hashes[1]);
-            }, progress, log);
+            }, progress: progress, log: log);
         }
 
         /// <inheritdoc />
