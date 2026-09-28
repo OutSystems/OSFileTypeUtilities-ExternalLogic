@@ -81,20 +81,6 @@ touches real cloud storage and skip when no tenant is configured. See
 [CONTRIBUTING.md](./CONTRIBUTING.md) for what each layer covers, why real storage cannot be
 exercised locally, and how to configure a tenant.
 
-## Naming
-
-| Layer | Name |
-|---|---|
-| GitHub repository | `OSFileUtilities-ExternalLogic` |
-| Solution, project, assembly, ZIP | `OSFileUtilities_ExternalLogic` |
-| ODC Portal / ODC Studio (`[OSInterface(Name = …)]`) | `OutSystems_File_Type_Utilities` |
-| Root namespace | `OutSystems.OSFileUtilities_ExternalLogic` |
-
-ODC constrains the last of these. An external library name may contain only letters, numbers and
-underscores (`OS-ELG-MODL-05021`), may not exceed 50 characters (`05019`), and may not begin with a
-number (`05020`) or an underscore (`05022`). The name is validated when the library is published, not
-when the assembly is compiled, so a violation surfaces only on upload. Once apps consume the library,
-use `OSInterfaceAttribute.OriginalName` to rename it without breaking their references.
 
 ## Known limitations
 
@@ -102,8 +88,6 @@ use `OSInterfaceAttribute.OriginalName` to rename it without breaking their refe
   metadata, never the size, so the action can only return what the File reference carries.
 - `FileToBase64` is capped at roughly 4.1 MB of source content by the ODC response limit, which sits
   awkwardly against a data type whose purpose is large binaries.
-- MD5 and SHA1 are offered for interoperability with systems that publish those checksums. They are
-  not suitable for security purposes.
 
 ## Licence
 
