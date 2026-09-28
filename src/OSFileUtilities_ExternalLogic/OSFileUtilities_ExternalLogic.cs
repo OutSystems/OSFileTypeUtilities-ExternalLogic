@@ -99,12 +99,6 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
             var progress = new ExecutionLimits.ByteCounter();
 
             return ExecutionLimits.Run(async cancellationToken => {
-                // Fixed algorithm: comparison is not the caller's choice, and both sides must agree.
-                // The two files are hashed concurrently: each side spends most of its time waiting on
-                // storage, and one deadline has to cover both, so reading them in sequence would halve
-                // the size this action can handle. Task.WhenAll completes only once both tasks have
-                // finished, faulted included, so neither read outlives the cancellation token. Both
-                // sides report into one counter, so a timeout names the bytes read across both files.
                 var first = HashAsync(file1, HashAlgorithmName.SHA256, progress, cancellationToken);
                 var second = HashAsync(file2, HashAlgorithmName.SHA256, progress, cancellationToken);
                 var hashes = await Task.WhenAll(first, second).ConfigureAwait(false);
@@ -116,7 +110,6 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         /// <inheritdoc />
         public IOSFile BinaryDataToFile(byte[] binaryData, string fileName, string contentType = "") {
             ArgumentNullException.ThrowIfNull(binaryData);
-            PayloadLimits.EnsureWithinPayloadLimit(binaryData.LongLength, nameof(binaryData));
 
             return CreateFile(binaryData, fileName, contentType);
         }
@@ -140,8 +133,7 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
         /// <inheritdoc />
         public IOSFile Base64ToFile(string base64, string fileName, string contentType = "") {
             var content = Base64Content.Decode(base64);
-            PayloadLimits.EnsureWithinPayloadLimit(content.LongLength, nameof(base64));
-
+         
             return CreateFile(content, fileName, contentType);
         }
 
