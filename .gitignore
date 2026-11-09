@@ -1,0 +1,19 @@
+.vs
+.vscode
+.claude
+bin
+obj
+*.zip
+*.cache
+*.dll
+*.so
+*.pdb
+*.user
+
+# E2E test settings hold tenant credentials: never commit real credentials.
+src/OSFileUtilities_ExternalLogic.E2ETests/appsettings.json
+src/OSFileUtilities_ExternalLogic.E2ETests/appsettings.Development.json
+src/OSFileUtilities_ExternalLogic.E2ETests/appsettings.local.json
+
+src/**/Properties/launchSettings.json
+specs/
