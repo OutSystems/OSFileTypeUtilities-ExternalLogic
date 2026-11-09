@@ -8,6 +8,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The library icon shown in ODC Portal and Forge. Referenced by IconResourceName on
+         [OSInterface], which names it by manifest resource name: RootNamespace + path. -->
+    <EmbeddedResource Include="resources/FileTypeUtilities.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The SDK declares no dependencies, so the ILogger the platform injects into the
          implementation class has to be referenced explicitly rather than arriving transitively. -->
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />

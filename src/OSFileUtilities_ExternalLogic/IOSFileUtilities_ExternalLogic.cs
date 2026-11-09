@@ -10,7 +10,8 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
     /// </summary>
     [OSInterface(
         Name = "OutSystemsFileTypeUtilities",
-        Description = "Hash, compare and convert File values in OutSystems Developer Cloud (ODC) apps.")]
+        Description = "Hash, compare and convert File values in OutSystems Developer Cloud (ODC) apps.",
+        IconResourceName = "OutSystems.OSFileUtilities_ExternalLogic.resources.FileTypeUtilities.png")]
     public interface IOSFileUtilities_ExternalLogic {
 
         /// <summary>
