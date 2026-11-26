@@ -63,11 +63,16 @@ E2E tests need a live tenant and skip otherwise — see [CONTRIBUTING.md](./CONT
 
 - The ODC Portal display name is set via `[OSInterface(Name = ...)]` and the External Library Worker
   validates it: letters, numbers and underscores only (`OS-ELG-MODL-05021`), at most 50 characters
-  (`05019`), no leading number (`05020`) or underscore (`05022`). Hence
-  `OutSystems_File_Type_Utilities` — a spaced name is rejected at publish time, not at build time, so
-  the compiler will not catch a regression here.
+  (`05019`), no leading number (`05020`) or underscore (`05022`). A spaced name is rejected at
+  publish time, not at build time, so the compiler will not catch a regression here.
+- The name is `OutSystemsFileTypeUtilities`. Version 1.0.1 published as
+  `OutSystems_File_Type_Utilities`, and the underscores carried into the Forge listing title, where
+  they read as a defect; running the words together is the only underscore-free form the validator
+  accepts.
 - Renaming after apps consume the library requires `OriginalName` set to the previous value, or
-  existing references break.
+  existing references break. `OriginalName` is set here for exactly that reason, and its value is
+  the previous namespace plus the previous library name — not the bare name, which is the format the
+  other `OriginalName` properties take.
 
 ## Unverified
 
