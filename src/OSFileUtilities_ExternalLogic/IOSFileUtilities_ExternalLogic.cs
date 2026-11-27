@@ -8,13 +8,6 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
     /// The IOSFileUtilities_ExternalLogic interface defines the methods (exposed as server actions)
     /// that hash, compare and convert values of the ODC File data type.
     /// </summary>
-    /// <remarks>
-    /// <c>Name</c> is what ODC Portal, ODC Studio and the Forge listing display. The External
-    /// Library Worker validates it against letters, numbers and underscores only
-    /// (OS-ELG-MODL-05021), caps it at 50 characters (05019) and forbids a leading number (05020)
-    /// or underscore (05022). None of that is checked at build time, so a change here fails only
-    /// at publish.
-    /// </remarks>
     [OSInterface(
         Name = "OutSystemsFileTypeUtilities",
         Description = "Hash, compare and convert File values in OutSystems Developer Cloud (ODC) apps.")]
