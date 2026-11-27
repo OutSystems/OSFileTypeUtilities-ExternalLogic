@@ -9,18 +9,11 @@ namespace OutSystems.OSFileUtilities_ExternalLogic {
     /// that hash, compare and convert values of the ODC File data type.
     /// </summary>
     /// <remarks>
-    /// The <c>Name</c> below is what ODC Portal, ODC Studio and the Forge listing display for this
-    /// external library. The External Library Worker validates it against letters, numbers and
-    /// underscores only (OS-ELG-MODL-05021), rejecting anything else at publish time; the same rules
-    /// cap it at 50 characters and forbid a leading number or underscore (05019, 05020, 05022). A
-    /// spaced "OutSystems File Type Utilities" is therefore impossible, which leaves running the
-    /// words together as the only alternative to the underscored form published as 1.0.1.
-    /// <para>
-    /// <c>OriginalName</c> would carry the 1.0.1 name through the rename and keep existing app
-    /// references resolving. It is deliberately unset: the SDK describes its value here as the
-    /// previous namespace plus the previous library name, nothing local can check that, and a wrong
-    /// value fails silently at publish instead of failing the upload. Apps on 1.0.1 must re-point.
-    /// </para>
+    /// <c>Name</c> is what ODC Portal, ODC Studio and the Forge listing display. The External
+    /// Library Worker validates it against letters, numbers and underscores only
+    /// (OS-ELG-MODL-05021), caps it at 50 characters (05019) and forbids a leading number (05020)
+    /// or underscore (05022). None of that is checked at build time, so a change here fails only
+    /// at publish.
     /// </remarks>
     [OSInterface(
         Name = "OutSystemsFileTypeUtilities",
