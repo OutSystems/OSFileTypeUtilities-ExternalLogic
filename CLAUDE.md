@@ -70,9 +70,9 @@ E2E tests need a live tenant and skip otherwise — see [CONTRIBUTING.md](./CONT
   they read as a defect; running the words together is the only underscore-free form the validator
   accepts.
 - Renaming after apps consume the library requires `OriginalName` set to the previous value, or
-  existing references break. `OriginalName` is set here for exactly that reason, and its value is
-  the previous namespace plus the previous library name — not the bare name, which is the format the
-  other `OriginalName` properties take.
+  existing references break. It is deliberately **not** set here — at `[OSInterface]` level the SDK
+  describes its value as the previous namespace plus the previous library name, nothing local can
+  verify that, and a wrong value fails silently at publish. Apps consuming 1.0.1 must re-point.
 
 ## Unverified
 
