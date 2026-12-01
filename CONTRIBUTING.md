@@ -112,17 +112,9 @@ numbers and underscores only (`OS-ELG-MODL-05021`), at most 50 characters (`0501
 number (`05020`) or underscore (`05022`). A spaced or hyphenated name compiles cleanly and is then
 rejected on upload.
 
-Renaming the `[OSInterface]` `Name`, or the name of any action, parameter or structure, is a
-**breaking change** for consuming ODC apps: their references resolve by name. The SDK's
-`OriginalName` properties exist so a rename need not break those references. On actions, parameters
-and structures they take the previous bare name and are mandatory — use them instead of renaming in
-place.
-
-The library name is the one exception on record. It was renamed from `OutSystems_File_Type_Utilities`
-to `OutSystemsFileTypeUtilities` with `OriginalName` deliberately unset: at `[OSInterface]` level the
-SDK describes the value as the previous namespace plus the previous library name, nothing local can
-verify that, and a wrong value fails silently at publish instead of failing the upload. Do not add
-one without reading [Current Phase Constraints](./ARCHITECTURE.md#current-phase-constraints) first.
+Renaming an action, parameter or structure is a **breaking change** for consuming ODC apps: their
+references resolve by name. Set the SDK's `OriginalName` to the previous bare name rather than
+renaming in place.
 
 ## Pull Request Process
 
