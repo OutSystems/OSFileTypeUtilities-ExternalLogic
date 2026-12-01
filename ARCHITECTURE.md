@@ -161,15 +161,6 @@ isolation and means an SDK change has one blast radius instead of four.
 These are deliberate decisions tied to the current state of the project rather than lasting
 architecture.
 
-**The renamed library has not been published.** The library was renamed from
-`OutSystems_File_Type_Utilities` to `OutSystemsFileTypeUtilities`, because the underscores carried
-into the public Forge listing title; a spaced name is not an option, since the External Library
-Worker accepts only letters, numbers and underscores (`OS-ELG-MODL-05021`). That validation runs at
-publish time, so no local build or test can confirm the new name is accepted.
-
-> **Expires when:** the renamed package has been published to a tenant and the External Library
-> Worker is confirmed to accept `OutSystemsFileTypeUtilities`.
-
 **The E2E test app is not in this repository.** `src/OSFileUtilities_ExternalLogic.E2ETests/` calls
 REST endpoints (`/rest/FileUtilitiesTests/...`) on a published ODC app that wraps the Server Actions.
 The app does not exist yet, so the tests skip when no tenant is configured and they are excluded from
