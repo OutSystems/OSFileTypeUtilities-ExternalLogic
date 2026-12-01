@@ -107,10 +107,22 @@ mirror the ODC execution limit.
 4. Rebuild the ZIP with `./generate_upload_package.ps1` and upload it to a tenant to confirm the
    action surfaces correctly in ODC Studio.
 
-Changing the `[OSInterface]` `Name`, or the name of any action or parameter, is a **breaking
-change** for consuming ODC apps: their references resolve by name. The SDK's `OriginalName`
-properties exist precisely so a rename can be made without breaking those references — use them
-instead of renaming in place.
+The `[OSInterface]` `Name` is validated when the library is published, never at build time: letters,
+numbers and underscores only (`OS-ELG-MODL-05021`), at most 50 characters (`05019`), no leading
+number (`05020`) or underscore (`05022`). A spaced or hyphenated name compiles cleanly and is then
+rejected on upload.
+
+Renaming the `[OSInterface]` `Name`, or the name of any action, parameter or structure, is a
+**breaking change** for consuming ODC apps: their references resolve by name. The SDK's
+`OriginalName` properties exist so a rename need not break those references. On actions, parameters
+and structures they take the previous bare name and are mandatory — use them instead of renaming in
+place.
+
+The library name is the one exception on record. It was renamed from `OutSystems_File_Type_Utilities`
+to `OutSystemsFileTypeUtilities` with `OriginalName` deliberately unset: at `[OSInterface]` level the
+SDK describes the value as the previous namespace plus the previous library name, nothing local can
+verify that, and a wrong value fails silently at publish instead of failing the upload. Do not add
+one without reading [Current Phase Constraints](./ARCHITECTURE.md#current-phase-constraints) first.
 
 ## Pull Request Process
 
