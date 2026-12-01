@@ -112,10 +112,6 @@ numbers and underscores only (`OS-ELG-MODL-05021`), at most 50 characters (`0501
 number (`05020`) or underscore (`05022`). A spaced or hyphenated name compiles cleanly and is then
 rejected on upload.
 
-Renaming an action, parameter or structure is a **breaking change** for consuming ODC apps: their
-references resolve by name. Set the SDK's `OriginalName` to the previous bare name rather than
-renaming in place.
-
 ## Pull Request Process
 
 Open the pull request against `main` and describe what changed and why. Note in the description
