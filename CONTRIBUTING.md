@@ -107,10 +107,10 @@ mirror the ODC execution limit.
 4. Rebuild the ZIP with `./generate_upload_package.ps1` and upload it to a tenant to confirm the
    action surfaces correctly in ODC Studio.
 
-Changing the `[OSInterface]` `Name`, or the name of any action or parameter, is a **breaking
-change** for consuming ODC apps: their references resolve by name. The SDK's `OriginalName`
-properties exist precisely so a rename can be made without breaking those references — use them
-instead of renaming in place.
+The `[OSInterface]` `Name` is validated when the library is published, never at build time: letters,
+numbers and underscores only (`OS-ELG-MODL-05021`), at most 50 characters (`05019`), no leading
+number (`05020`) or underscore (`05022`). A spaced or hyphenated name compiles cleanly and is then
+rejected on upload.
 
 ## Pull Request Process
 

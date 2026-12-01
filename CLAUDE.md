@@ -65,14 +65,9 @@ E2E tests need a live tenant and skip otherwise — see [CONTRIBUTING.md](./CONT
   validates it: letters, numbers and underscores only (`OS-ELG-MODL-05021`), at most 50 characters
   (`05019`), no leading number (`05020`) or underscore (`05022`). A spaced name is rejected at
   publish time, not at build time, so the compiler will not catch a regression here.
-- The name is `OutSystemsFileTypeUtilities`. Version 1.0.1 published as
-  `OutSystems_File_Type_Utilities`, and the underscores carried into the Forge listing title, where
-  they read as a defect; running the words together is the only underscore-free form the validator
-  accepts.
-- Renaming after apps consume the library requires `OriginalName` set to the previous value, or
-  existing references break. It is deliberately **not** set here — at `[OSInterface]` level the SDK
-  describes its value as the previous namespace plus the previous library name, nothing local can
-  verify that, and a wrong value fails silently at publish. Apps consuming 1.0.1 must re-point.
+- The name is `OutSystemsFileTypeUtilities`. The underscores in the earlier
+  `OutSystems_File_Type_Utilities` carried into the Forge listing title, where they read as a defect;
+  running the words together is the only underscore-free form the validator accepts.
 
 ## Unverified
 
